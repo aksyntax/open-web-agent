@@ -6,7 +6,7 @@ from send_mail_background import send_real_email  # we'll create this next
 import threading
 import os
 
-app = FastAPI()
+app = FastAPI() 
 
 # Environment variables (set these on Railway)
 SENDER_EMAIL = os.getenv("SENDER_EMAIL")

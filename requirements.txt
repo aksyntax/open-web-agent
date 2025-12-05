@@ -1,13 +1,5 @@
+ollama
 fastapi
 uvicorn
-playwright
-ollama mistral:instruct
-
-
-This is perfect for local deployment via Ollama because:
-
-It runs efficiently on 16GB RAM
-
-It gives professional and structured email text output
-
-It’s easy to replace later (e.g., with llama3:instruct or phi3:mini)
+jinja2
+multipart

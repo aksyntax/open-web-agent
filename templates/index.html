@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Email Assistant</title>
+  <style>
+    body {
+      margin: 0; font-family: "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #007bff, #6f42c1);
+      color: #333; min-height: 100vh;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .card {
+      background: white; border-radius: 12px; padding: 30px;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+      width: 100%; max-width: 700px;
+    }
+    h1 { text-align: center; margin-bottom: 20px; color: #222; }
+    label { font-weight: 600; display: block; margin-top: 15px; }
+    input, textarea, select {
+      width: 100%; padding: 10px; margin-top: 6px;
+      border: 1px solid #ccc; border-radius: 6px; font-size: 14px;
+      box-sizing: border-box;
+    }
+    textarea { resize: vertical; min-height: 120px; }
+    button {
+      border: none; border-radius: 6px; padding: 10px 16px;
+      font-size: 15px; cursor: pointer; color: white;
+      background: #007bff; margin-top: 15px;
+    }
+    button:hover { background: #0056b3; }
+    .actions { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+    .secondary { background: #6c757d; }
+    .success { background: #28a745; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #222; color: #fff; padding: 10px 16px;
+      border-radius: 6px; opacity: 0; transition: opacity 0.4s;
+    }
+    .toast.show { opacity: 1; }
+    .loader { display: inline-block; width: 22px; height: 22px; border: 3px solid #ccc; border-top-color: #007bff; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Open Web Agent</h1>
+    <label>Recipient Email</label>
+    <input id="recipient" type="text" placeholder="recipient@example.com">
+
+    <label>What should the email be about?</label>
+    <textarea id="prompt" placeholder="E.g., Inform my professor that I have completed my research project."></textarea>
+
+    <label>Select Tone</label>
+    <select id="tone">
+      <option>Formal</option>
+      <option>Friendly</option>
+      <option>Apology</option>
+      <option>Short</option>
+      <option>Detailed</option>
+    </select>
+
+    <div class="actions">
+      <button id="generateBtn">Generate Email</button>
+      <button id="regenerateBtn" class="secondary" style="display:none;">Regenerate</button>
+      <button id="sendBtn" class="success" style="display:none;">Send Email</button>
+      <div id="loader" style="display:none;" class="loader"></div>
+    </div>
+
+    <div id="emailArea" style="display:none;">
+      <label>Subject</label>
+      <input id="subject" type="text">
+
+      <label>Body</label>
+      <textarea id="body"></textarea>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const recipient = document.getElementById("recipient");
+    const prompt = document.getElementById("prompt");
+    const tone = document.getElementById("tone");
+    const subject = document.getElementById("subject");
+    const body = document.getElementById("body");
+    const generateBtn = document.getElementById("generateBtn");
+    const regenerateBtn = document.getElementById("regenerateBtn");
+    const sendBtn = document.getElementById("sendBtn");
+    const emailArea = document.getElementById("emailArea");
+    const toast = document.getElementById("toast");
+    const loader = document.getElementById("loader");
+
+    function showToast(msg, color="#222") {
+      toast.textContent = msg;
+      toast.style.background = color;
+      toast.classList.add("show");
+      setTimeout(()=>toast.classList.remove("show"), 3000);
+    }
+
+    function toggleLoader(show) {
+      loader.style.display = show ? "inline-block" : "none";
+    }
+
+    async function generateEmail() {
+      const p = prompt.value.trim();
+      if (!p) return showToast("Enter a prompt first", "#c53030");
+      toggleLoader(true);
+      showToast("Generating email...", "#007bff");
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: {"Content-Type": "application/x-www-form-urlencoded"},
+          body: new URLSearchParams({ prompt: p, tone: tone.value })
+        });
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.error || "Failed to generate email");
+        subject.value = j.subject;
+        body.value = j.body;
+        emailArea.style.display = "block";
+        sendBtn.style.display = "inline-block";
+        regenerateBtn.style.display = "inline-block";
+        showToast("Email generated ✓", "#28a745");
+      } catch (err) {
+        showToast(err.message, "#c53030");
+      } finally {
+        toggleLoader(false);
+      }
+    }
+
+    async function sendEmail() {
+      const r = recipient.value.trim();
+      const s = subject.value.trim();
+      const b = body.value.trim();
+      if (!r || !s || !b) return showToast("Missing required fields", "#c53030");
+      toggleLoader(true);
+      showToast("Sending email...", "#007bff");
+      try {
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: {"Content-Type": "application/x-www-form-urlencoded"},
+          body: new URLSearchParams({ recipient: r, subject: s, body: b })
+        });
+        const j = await res.json();
+        if (!j.ok) throw new Error(j.error || "Failed to send email");
+        showToast("Email sent ✓", "#28a745");
+      } catch (err) {
+        showToast(err.message, "#c53030");
+      } finally {
+        toggleLoader(false);
+      }
+    }
+
+    generateBtn.addEventListener("click", generateEmail);
+    regenerateBtn.addEventListener("click", generateEmail);
+    sendBtn.addEventListener("click", sendEmail);
+  </script>
+</body>
+</html>

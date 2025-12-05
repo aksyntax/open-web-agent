@@ -1,4 +1,17 @@
-python main.py
+Idea came from hyperwrite
+
+
+
+Steps to run
+.\venv\Scripts\activate
+ollama serve (check how we check xampp)
+ollama list -> It will show mistral:instruct 
+uvicorn web_app:app --reload
+
+
+
+
+Not requried (python main.py)
 # Windows
 .\venv\Scripts\activate
 
@@ -6,3 +19,10 @@ python main.py
 source venv/bin/activate
 
 
+
+ollama mistral:instruct
+
+ollama serve
+uvicorn web_app:app
+uvicorn web_app:app --reload
+http://127.0.0.1:8000/
